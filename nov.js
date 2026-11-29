@@ -22,15 +22,16 @@ function novs(r){var n=[];
 function lista(v){return v.split(/\s*[|;\n]\s*|,\s+(?=[A-Z0-9])/).filter(Boolean)}
 function cobros(r){var mo=rv(r,'Mano de obra cobrada mal'),ma=rv(r,'Materiales cobrados mal'),h='';if(!vacio(mo))h+='<div class="nvc"><b>Mano de obra</b>'+lista(mo).map(function(x){return'<span>'+esc(x)+'</span>'}).join('')+'</div>';if(!vacio(ma))h+='<div class="nvc"><b>Materiales</b>'+lista(ma).map(function(x){return'<span>'+esc(x)+'</span>'}).join('')+'</div>';return h||'<span class="mu">—</span>'}
 var PUB={};try{PUB=JSON.parse(localStorage.getItem('vof_pdf_pub')||'{}')}catch(e){}
-function precargar(){}
+var PUBQ=false;
+function guardarPub(){try{localStorage.setItem('vof_pdf_pub',JSON.stringify(PUB))}catch(e){}}
+async function publicar(os){if(PUBQ||!window.vofPuente)return;var ids=os.map(function(o){return window.rPdfId&&window.rPdfId(o)}).filter(function(id){return id&&!PUB[id]});if(!ids.length)return;
+ PUBQ=true;try{for(var i=0;i<ids.length;i+=100){var j=await window.vofPuente('pdfs_publicar',{ids:ids.slice(i,i+100)});(j.ids||[]).forEach(function(id){PUB[id]=1});guardarPub()}}catch(e){}PUBQ=false}
 async function abrirPdf(o,b){var id=window.rPdfId&&window.rPdfId(o);if(!id){X.toast('No encontré el acta de la orden '+o,true);return}
  var url='https://drive.google.com/file/d/'+id+'/preview';
  if(PUB[id]){window.open(url,'_blank');return}
  var w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abriendo el acta '+o+'…</p>');
- b.disabled=true;b.textContent='…';
- try{await window.vofPuente('pdf_publico',{id:id});PUB[id]=1;try{localStorage.setItem('vof_pdf_pub',JSON.stringify(PUB))}catch(e){}if(w)w.location.href=url;else window.open(url,'_blank')}
- catch(e){if(w)w.close();X.toast('No se pudo abrir el PDF de la orden '+o+': '+(e.message||''),true)}
- finally{b.disabled=false;b.textContent='PDF'}}
+ try{await window.vofPuente('pdf_publico',{id:id});PUB[id]=1;guardarPub();if(w)w.location.href=url;else window.open(url,'_blank')}
+ catch(e){if(w)w.close();X.toast('No se pudo abrir el PDF de la orden '+o+': '+(e.message||''),true)}}
 window.novPdf=function(o){abrirPdf(o,document.createElement('button'))};
 function hoyKey(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
 function pintar(){var A=window.rFilas?window.rFilas():[],P=window.rPdfs?window.rPdfs():{},E=window.rEstDe||function(){return''};
@@ -42,8 +43,7 @@ function pintar(){var A=window.rFilas?window.rFilas():[],P=window.rPdfs?window.r
  var fl=base.filter(function(x){var r=x.r;if(p&&rv(r,'Proceso').toUpperCase()!==p)return false;if(t&&!x.n.some(function(k){return k[0]===t}))return false;if(q&&(x.o+' '+rv(r,'NIC')+' '+rv(r,'Técnico')).toUpperCase().indexOf(q)<0)return false;return true});
  fl.sort(function(a,b){return rv(a.r,'Hora')<rv(b.r,'Hora')?-1:1});
  $('nvInfo').textContent=A.length?'Solo órdenes con PDF y sin auditar · '+fl.length+' en pantalla':'Cargando el resultado…';
- $('nvB').innerHTML=fl.map(function(x){var r=x.r,lib=/^LIBERADA/.test(x.e)||(window.kFueLib&&window.kFueLib(x.o));return'<tr'+(lib?' class="lib"':'')+'><td><input type="checkbox" class="nvx" data-v="'+esc(x.o)+'" title="Marcar como verificada"></td><td class="nw">'+esc(rv(r,'Hora'))+'</td><td class="nw"><b>'+esc(x.o)+'</b></td><td class="nw">'+esc(rv(r,'NIC'))+'</td><td class="nvtec">'+esc(rv(r,'Técnico'))+'</td><td class="nw">'+esc(rv(r,'Proceso'))+'</td><td class="nw">'+esc(rv(r,'Tipo Orden'))+'</td><td>'+x.n.map(function(k){return'<span class="nv '+k[0]+'">'+esc(k[1])+'</span>'}).join('')+'</td><td>'+cobros(r)+'</td><td class="nvpd"><button class="nvpdf" type="button" data-o="'+esc(x.o)+'" title="Abrir el acta de la orden '+esc(x.o)+'">PDF</button></td></tr>'}).join('')||'<tr><td colspan="10" class="mu">No hay novedades pendientes con estos filtros.</td></tr>'}
- setTimeout(function(){precargar(fl.map(function(x){return x.o}))},500);
+ $('nvB').innerHTML=fl.map(function(x){var r=x.r,lib=/^LIBERADA/.test(x.e)||(window.kFueLib&&window.kFueLib(x.o));return'<tr'+(lib?' class="lib"':'')+'><td><input type="checkbox" class="nvx" data-v="'+esc(x.o)+'" title="Marcar como verificada"></td><td class="nw">'+esc(rv(r,'Hora'))+'</td><td class="nw"><b>'+esc(x.o)+'</b></td><td class="nw">'+esc(rv(r,'NIC'))+'</td><td class="nvtec">'+esc(rv(r,'Técnico'))+'</td><td class="nw">'+esc(rv(r,'Proceso'))+'</td><td class="nw">'+esc(rv(r,'Tipo Orden'))+'</td><td>'+x.n.map(function(k){return'<span class="nv '+k[0]+'">'+esc(k[1])+'</span>'}).join('')+'</td><td>'+cobros(r)+'</td><td class="nvpd"><button class="nvpdf" type="button" data-o="'+esc(x.o)+'" title="Abrir el acta de la orden '+esc(x.o)+'">PDF</button></td></tr>'}).join('')||'<tr><td colspan="10" class="mu">No hay novedades pendientes con estos filtros.</td></tr>';setTimeout(function(){publicar(base.map(function(x){return x.o}))},300)}
 $('nvB').addEventListener('change',function(e){var c=e.target.closest('input.nvx');if(!c||!c.checked)return;var o=c.getAttribute('data-v');if(window.kVerificar&&window.kVerificar(o)){X.toast('Orden '+o+' verificada');setTimeout(pintar,300)}else c.checked=false});
 $('nvB').addEventListener('click',function(e){var b=e.target.closest('button[data-o]');if(!b)return;abrirPdf(b.getAttribute('data-o'),b)});
 ['nvP','nvT'].forEach(function(i){$(i).onchange=pintar});$('nvQ').oninput=pintar;

@@ -62,6 +62,7 @@ function doPost(e) {
       case 'db_del':   r = dbSet(q.ruta, null); break;
       case 'ia':       r = ia(q.texto, q.imagenes || []); break;
       case 'pdf_publico':  r = pdfPublico(q.id); break;
+      case 'pdfs_publicar': r = pdfsPublicar(q.ids || []); break;
       case 'fotos_listar': r = fotosListar(q.orden); break;
       case 'fotos_bajar':  r = fotosBajar(q.orden); break;
       case 'foto_bajar':   r = fotoBajar(q.ids); break;
@@ -92,6 +93,12 @@ function pdfPublico(id) {
   if (!/\.pdf$/i.test(f.getName())) throw new Error('Solo se comparten actas PDF.');
   if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, url: 'https://drive.google.com/file/d/' + id + '/preview' };
+}
+
+function pdfsPublicar(ids) {
+  var ok = [];
+  ids.slice(0, 150).forEach(function (id) { try { pdfPublico(id); ok.push(id); } catch (e) {} });
+  return { ok: true, ids: ok };
 }
 
 function listar(idCarpeta) {
