@@ -727,25 +727,30 @@ lsec.innerHTML='<div class="khd"><b>🔵 Liberadas</b><span class="mu" id="lbInf
  '<div class="kseg" id="lbEst"></div><input type="search" id="lbQ" placeholder="Buscar orden, NIC o técnico" aria-label="Buscar"></div>'+
  '<div class="rvw"><table class="rvt" id="lbT"></table></div>';
 var LBF={est:'',q:''};
-function lbFilas(){var M={},os={};ORD.forEach(function(x){M[x.o]=x});
+var SEG={},SEGT=0;
+async function segCargar(){if(Date.now()-SEGT<120000)return;SEGT=Date.now();try{var l=await X.drLista(X.DR.res),f=l.filter(function(x){return /^liberadas_seguimiento\.xlsx$/i.test(x.title||'')})[0];if(!f||typeof XLSX==='undefined')return;
+ var wb=XLSX.read(await X.drBytes(f.id),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false}),m={};
+ rows.forEach(function(r){var o=String(r['Orden']||'').trim();if(o)m[o]={veces:+r['Veces liberada']||1,dig:String(r['Estado']).toUpperCase()==='DIGITADA',digEl:r['Digitada el']||'',libEl:r['Liberada el']||'',nic:r['NIC']||'',tec:r['Técnico']||'',fecha:r['Fecha visita']||''}});
+ SEG=m;if(!$('tLib')||!$('tLib').hidden)lbPintar()}catch(e){SEGT=0}}
+function lbFilas(){var M={},os={};ORD.forEach(function(x){M[x.o]=x});Object.keys(SEG).forEach(function(o){os[o]=1});
  Object.keys(K).forEach(function(o){var k=K[o];if(k&&(k.lib||(k.libs&&k.libs.length)))os[o]=1});
  ORD.forEach(function(x){if(x.lib||reNic(x))os[x.o]=1});
  return Object.keys(os).map(function(o){var k=K[o]||{},x=M[o]||{},a=k.acta||{},l=k.lib||(k.libs||[]).slice(-1)[0]||null,re=x.o?reNic(x):'',it=k.items||{};
   var sip=l?(l.por==='SIPREM'||l.auto):!!x.lib;
-  return{o:o,nic:x.nic||a.nic||(l&&l.nic)||'',tec:x.tec||a.tec||'',fecha:x.fecha||a.fecha||(l&&l.fecha)||'',ori:re&&!l?'MISMO NIC':sip?'SIPREM':'ANALISTA',
-   por:l?(l.por||''):re?'orden '+re:'SIPREM',t:l?l.t:0,veces:Math.max((k.libs||[]).length,l?1:0),nc:(l&&l.nc)||'',obs:k.obs||'',est:est(o),
+  return{o:o,nic:x.nic||a.nic||(l&&l.nic)||(SEG[o]&&SEG[o].nic)||'',tec:x.tec||a.tec||(SEG[o]&&SEG[o].tec)||'',fecha:x.fecha||a.fecha||(l&&l.fecha)||(SEG[o]&&SEG[o].fecha)||'',ori:re&&!l?'MISMO NIC':sip?'SIPREM':'ANALISTA',
+   por:l?(l.por||''):re?'orden '+re:'SIPREM',t:l?l.t:0,veces:SEG[o]?SEG[o].veces:Math.max((k.libs||[]).length,l?1:0),dig:SEG[o]?(SEG[o].dig?'SI':'NO'):'',digEl:SEG[o]?SEG[o].digEl:'',nc:(l&&l.nc)||'',obs:k.obs||'',est:est(o),
    aud:k.fin&&(!l||k.fin.t>l.t)?(k.fin.por||'')+' · '+fechaCorta(k.fin.t):''}}).sort(function(a,b){return(b.t||0)-(a.t||0)})}
 function lbFiltradas(L){var de=($('lbDes').value||'').replace(/-/g,''),ha=($('lbHas').value||'').replace(/-/g,''),ori=$('lbOri').value,q=LBF.q.toLowerCase();
  return L.filter(function(r){var d=r.t?dk(new Date(r.t)):fk(r.fecha);if(de&&(!d||d<de))return false;if(ha&&(!d||d>ha))return false;
-  if(ori&&(ori==='SIPREM'?r.ori!=='SIPREM':r.ori==='SIPREM'))return false;if(LBF.est&&r.est!==LBF.est)return false;
+  if(ori&&(ori==='SIPREM'?r.ori!=='SIPREM':r.ori==='SIPREM'))return false;if(LBF.est&&r.dig!==LBF.est)return false;
   if(q&&(r.o+' '+r.nic+' '+r.tec+' '+r.por).toLowerCase().indexOf(q)<0)return false;return true})}
-function lbPintar(){var A=lbFilas(),L=lbFiltradas(A),c={'':A.length,LIBERADA:0,AUDITADA:0};A.forEach(function(r){if(c[r.est]!=null)c[r.est]++});
- $('lbEst').innerHTML=[['','Todas'],['LIBERADA','Por auditar'],['AUDITADA','Ya auditadas']].map(function(e){return'<button type="button" data-v="'+e[0]+'" class="'+(LBF.est===e[0]?'on':'')+'">'+e[1]+' <b>'+c[e[0]]+'</b></button>'}).join('');
+function lbPintar(){segCargar();var A=lbFilas(),L=lbFiltradas(A),c={'':A.length,NO:0,SI:0};A.forEach(function(r){if(c[r.dig]!=null)c[r.dig]++});
+ $('lbEst').innerHTML=[['','Todas'],['NO','No digitadas'],['SI','Ya digitadas']].map(function(e){return'<button type="button" data-v="'+e[0]+'" class="'+(LBF.est===e[0]?'on':'')+'">'+e[1]+' <b>'+c[e[0]]+'</b></button>'}).join('');
  $('lbInfo').textContent=L.length+' de '+A.length+' órdenes liberadas';
- $('lbT').innerHTML='<thead><tr><th>Orden</th><th>NIC</th><th>Técnico</th><th>Fecha visita</th><th>Liberó</th><th>Por</th><th>Liberada el</th><th>Veces</th><th>No conformes</th><th>Estado</th><th>Auditada</th><th>Observaciones</th></tr></thead><tbody>'+
+ $('lbT').innerHTML='<thead><tr><th>Orden</th><th>NIC</th><th>Técnico</th><th>Fecha visita</th><th>Liberó</th><th>Por</th><th>Liberada el</th><th>Veces liberada</th><th>Estado</th><th>Observaciones</th></tr></thead><tbody>'+
   (L.slice(0,2000).map(function(r){return'<tr class="lib" data-o="'+esc(r.o)+'"><td><b>'+esc(r.o)+'</b></td><td>'+esc(r.nic)+'</td><td>'+esc(r.tec)+'</td><td>'+esc(String(r.fecha).slice(0,10))+'</td>'+
-   '<td>'+esc(r.ori)+'</td><td>'+esc(r.por)+'</td><td>'+esc(r.t?fechaCorta(r.t):'')+'</td><td>'+r.veces+'</td><td class="rvnc">'+esc(r.nc)+'</td>'+
-   '<td><span class="ke '+ecl(r.est)+'">'+r.est+'</span></td><td>'+esc(r.aud)+'</td><td class="rvob">'+esc(r.obs)+'</td></tr>'}).join('')||'<tr><td colspan="12" class="mu" style="padding:14px">No hay órdenes liberadas con estos filtros.</td></tr>')+'</tbody>'}
+   '<td>'+esc(r.ori)+'</td><td>'+esc(r.por)+'</td><td>'+esc(r.t?fechaCorta(r.t):'')+'</td><td>'+r.veces+'</td>'+
+   '<td><span class="ke lb">LIBERADA</span></td><td class="rvob">'+(r.dig==='SI'?'<span style="color:#3fbf72;font-weight:700">Ya fue digitada</span>'+(r.digEl?' <small class="mu">'+esc(r.digEl)+'</small>':''):r.dig==='NO'?'<span style="color:#e05d4e;font-weight:700">No ha sido digitada</span>':'<span class="mu">Sin dato del robot todavía</span>')+'</td></tr>'}).join('')||'<tr><td colspan="10" class="mu" style="padding:14px">No hay órdenes liberadas con estos filtros.</td></tr>')+'</tbody>'}
 window.lbPintarV=function(){if(!lsec.hidden)lbPintar()};
 window.libMostrar=function(){if(!ORD.length&&window.kDatos)window.kDatos();lbPintar();bajarTodo().then(lbPintar)};
 $('lbT').onclick=function(e){var tr=e.target.closest('tr[data-o]');if(!tr)return;window.kAbrir(tr.getAttribute('data-o'))};
@@ -753,9 +758,9 @@ $('lbEst').onclick=function(e){var b=e.target.closest('button');if(!b)return;LBF
 $('lbDes').onchange=$('lbHas').onchange=$('lbOri').onchange=lbPintar;
 var tq3;$('lbQ').oninput=function(){var v=this.value;clearTimeout(tq3);tq3=setTimeout(function(){LBF.q=v.trim();lbPintar()},180)};
 $('lbXls').onclick=function(){if(typeof XLSX==='undefined'){toast('No cargó la librería de Excel.',true);return}var L=lbFiltradas(lbFilas());if(!L.length){toast('No hay filas para exportar.',true);return}
- var H=['Orden','NIC','Técnico','Fecha visita','Liberó','Por','Liberada el','Veces','No conformes','Estado','Auditada','Observaciones'];
- var A=[H].concat(L.map(function(r){return[r.o,r.nic,r.tec,r.fecha,r.ori,r.por,r.t?fechaCorta(r.t):'',r.veces,r.nc,r.est,r.aud,r.obs]}));
- var ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=H.map(function(h,i){return{wch:i>=8?30:14}});var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Liberadas');XLSX.writeFile(wb,'liberadas_'+dk(new Date())+'.xlsx')};
+ var H=['Orden','NIC','Técnico','Fecha visita','Liberó','Por','Liberada el','Veces liberada','Estado','Observaciones'];
+ var A=[H].concat(L.map(function(r){return[r.o,r.nic,r.tec,r.fecha,r.ori,r.por,r.t?fechaCorta(r.t):'',r.veces,'LIBERADA',r.dig==='SI'?'Ya fue digitada':r.dig==='NO'?'No ha sido digitada':'']}));
+ var ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=H.map(function(h,i){return{wch:i>=9?24:14}});var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Liberadas');XLSX.writeFile(wb,'liberadas_'+dk(new Date())+'.xlsx')};
 
 /* ---------- eventos ---------- */
 $('kLst').onclick=function(e){var b=e.target.closest('.kit');if(b)abrir(b.getAttribute('data-o'))};
