@@ -728,8 +728,8 @@ lsec.innerHTML='<div class="khd"><b>🔵 Liberadas</b><span class="mu" id="lbInf
  '<div class="rvw"><table class="rvt" id="lbT"></table></div>';
 var LBF={est:'',q:''};
 var SEG={},SEGT=0;
-async function segCargar(){if(Date.now()-SEGT<120000)return;SEGT=Date.now();try{var l=await X.drLista(X.DR.res),f=l.filter(function(x){return /^liberadas_seguimiento\.xlsx$/i.test(x.title||'')})[0];if(!f||typeof XLSX==='undefined')return;
- var wb=XLSX.read(await X.drBytes(f.id),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false}),m={};
+async function segCargar(){if(Date.now()-SEGT<120000)return;SEGT=Date.now();try{var l=await X.drLista(X.DR.res),f=l.filter(function(x){return /^acumulado_resultados\.xlsx$/i.test(x.title||'')})[0]||l.filter(function(x){return /^liberadas_seguimiento\.xlsx$/i.test(x.title||'')})[0];if(!f||typeof XLSX==='undefined')return;
+ var wb=XLSX.read(await X.drBytes(f.id),{type:'array'}),hj=wb.Sheets['Liberadas']||(wb.SheetNames.length===1&&!/acumulado/i.test(f.title)?wb.Sheets[wb.SheetNames[0]]:null);if(!hj)return;var rows=XLSX.utils.sheet_to_json(hj,{defval:'',raw:false}),m={};
  rows.forEach(function(r){var o=String(r['Orden']||'').trim();if(o)m[o]={por:r['Digitada por (técnico)']||'',fnueva:r['Fecha nueva en SIPREM']||'',veces:+r['Veces liberada']||1,dig:String(r['Estado']).toUpperCase()==='DIGITADA',digEl:r['Digitada el']||'',libEl:r['Liberada el']||'',nic:r['NIC']||'',tec:r['Técnico']||'',fecha:r['Fecha visita']||''}});
  SEG=m;if(!$('tLib')||!$('tLib').hidden)lbPintar()}catch(e){SEGT=0}}
 /* ¿La volvieron a digitar? 1) lo que dice el robot (liberadas_seguimiento.xlsx); 2) si no, el acumulado:
