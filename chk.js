@@ -366,7 +366,7 @@ async function liberarAdmin(){var o=CUR.o,c=prompt('Clave de administrador para 
  catch(e){toast((e&&e.message)||'No se pudo liberar',true)}}
 
 /* ================= ABRIR Y PINTAR ================= */
-window.kAbrir=function(o){if(!arr)window.kMostrar();abrir(o)};
+window.kAbrir=function(o){if(window.novPdf)window.novPdf(o)};
 function abrir(o,u8){
  var kl=K[o]&&K[o].lib,xl=ORDM[o];if(kl&&reOS(o)&&kl.reini!==xl.fecha){toast('La orden '+o+' volvió con otra visita: se empieza la revisión de cero.');reiniciarLib(o).then(function(){abrir(o,u8)});return}
  GEN++;var gen=GEN;
@@ -708,7 +708,7 @@ function rvPintar(){var L=rvFiltradas(rvFilas()),A=rvFilas(),an={},te={},c={'':A
    ITEMS.map(function(t){var e=(r.items[t[0]]||{}).e||'';return'<td class="rve '+(e==='C'?'c':e==='NC'?'nc':e==='NA'?'na':'')+'">'+(EC[e]||'')+'</td>'}).join('')+
    '<td class="rvnc">'+esc(r.nc.join(', '))+'</td><td>'+esc(r.ser)+'</td><td class="rvob">'+esc(r.obs)+'</td></tr>'}).join('')||'<tr><td colspan="'+(12+ITEMS.length)+'" class="mu" style="padding:14px">No hay revisiones con estos filtros.</td></tr>')+'</tbody>'}
 window.revMostrar=function(){if(!ORD.length&&window.kDatos)window.kDatos();rvPintar();bajarTodo().then(rvPintar);cargarCfg()};
-$('rvT').onclick=function(e){var tr=e.target.closest('tr[data-o]');if(!tr)return;X.ir('chk');window.kAbrir(tr.getAttribute('data-o'))};
+$('rvT').onclick=function(e){var tr=e.target.closest('tr[data-o]');if(!tr)return;window.kAbrir(tr.getAttribute('data-o'))};
 $('rvDia').onclick=function(e){var b=e.target.closest('button');if(!b)return;RVF.dia=b.dataset.v;if(RVF.dia){$('rvDes').value='';$('rvHas').value=''}[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});rvPintar()};
 $('rvEst').onclick=function(e){var b=e.target.closest('button');if(!b)return;RVF.est=b.dataset.v;rvPintar()};
 $('rvDes').onchange=$('rvHas').onchange=function(){RVF.dia='';[].forEach.call($('rvDia').children,function(x){x.classList.toggle('on',!x.dataset.v)});rvPintar()};$('rvAna').onchange=function(){RVF.ana=this.value;rvPintar()};$('rvTec').onchange=function(){RVF.tec=this.value;rvPintar()};
@@ -748,7 +748,7 @@ function lbPintar(){var A=lbFilas(),L=lbFiltradas(A),c={'':A.length,LIBERADA:0,A
    '<td><span class="ke '+ecl(r.est)+'">'+r.est+'</span></td><td>'+esc(r.aud)+'</td><td class="rvob">'+esc(r.obs)+'</td></tr>'}).join('')||'<tr><td colspan="12" class="mu" style="padding:14px">No hay órdenes liberadas con estos filtros.</td></tr>')+'</tbody>'}
 window.lbPintarV=function(){if(!lsec.hidden)lbPintar()};
 window.libMostrar=function(){if(!ORD.length&&window.kDatos)window.kDatos();lbPintar();bajarTodo().then(lbPintar)};
-$('lbT').onclick=function(e){var tr=e.target.closest('tr[data-o]');if(!tr)return;X.ir('chk');window.kAbrir(tr.getAttribute('data-o'))};
+$('lbT').onclick=function(e){var tr=e.target.closest('tr[data-o]');if(!tr)return;window.kAbrir(tr.getAttribute('data-o'))};
 $('lbEst').onclick=function(e){var b=e.target.closest('button');if(!b)return;LBF.est=b.dataset.v;lbPintar()};
 $('lbDes').onchange=$('lbHas').onchange=$('lbOri').onchange=lbPintar;
 var tq3;$('lbQ').oninput=function(){var v=this.value;clearTimeout(tq3);tq3=setTimeout(function(){LBF.q=v.trim();lbPintar()},180)};
@@ -787,6 +787,6 @@ var tq;$('kQ').oninput=function(){var v=this.value;clearTimeout(tq);tq=setTimeou
 $('kVer').onclick=verificarLote;
 $('kPdf').onclick=function(){$('kFi').click()};
 $('kFi').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var o=(f.name.match(/\d{6,}/)||[''])[0]||('archivo-'+Date.now());var u8=new Uint8Array(await f.arrayBuffer());if(MEM[o]&&!MEM[o].fotos.length)olvidar(o);abrir(o,u8)};
-window.kMostrar=function(){if(!arr){arr=true;bajarTodo();cargarCfg();leerLocks();window.kDatos();setInterval(function(){if(!sec.hidden&&!LBabierto()&&!VER)bajarTodo()},120000)}lista();if(!CUR)pintar()};
+window.kMostrar=function(){return;if(!arr){arr=true;bajarTodo();cargarCfg();leerLocks();window.kDatos();setInterval(function(){if(!sec.hidden&&!LBabierto()&&!VER)bajarTodo()},120000)}lista();if(!CUR)pintar()};
 pintar();
 })();

@@ -36,7 +36,7 @@ $('tRes').innerHTML=
 /* ---------- datos ---------- */
 var CF={};
 var RS={A:[],crit:[],archivo:'',fecha:null,id:'',mod:''},rFil={k:'todas',tec:'',res:'',pro:'',dia:'',cri:'',ale:''},rOrd={c:'',d:-1};
-var rBusy=false,rTimer=null,rLimN=200,PDFS={},pdfBusy=false,pdfMod='';
+var rBusy=false,rTimer=null,rLimN=200,PDFS={},PIDS={},pdfBusy=false,pdfMod='';
 function rv(r,k){var v=r[k];return v==null?'':String(v).trim()}
 function rNum(n){return(n||0).toLocaleString('es-CO')}
 function rPct(a,b){return b?Math.round(a*100/b)+'%':'0%'}
@@ -214,9 +214,9 @@ function rEstado(){
 /* actas PDF de VOF CAMP/ORDENES: se listan una vez y se refrescan cuando cambia el resultado */
 async function rPdfs(){
  if(!X.mcp()||pdfBusy||!DR.ord)return;pdfBusy=true;
- try{var l=await drLista(DR.ord),m={};
-  l.forEach(function(f){var x=/\.pdf$/i.test(f.title||'')&&f.title.match(/(\d{6,})/);if(x&&!m[x[1]])m[x[1]]=f.viewUrl||('https://drive.google.com/file/d/'+f.id+'/view')});
-  PDFS=m}catch(e){}
+ try{var l=await drLista(DR.ord),m={},mi={};
+  l.forEach(function(f){var x=/\.pdf$/i.test(f.title||'')&&f.title.match(/(\d{6,})/);if(x&&!m[x[1]])mi[x[1]]=f.id;if(x&&!m[x[1]])m[x[1]]=f.viewUrl||('https://drive.google.com/file/d/'+f.id+'/view')});
+  PDFS=m;PIDS=mi}catch(e){}
  pdfBusy=false;if(RS.A.length)rTabla()}
 async function rDrive(manual){
  if(!X.mcp()||rBusy)return;rBusy=true;$('rAct').disabled=true;
@@ -285,12 +285,12 @@ var rtq;$('rQ').oninput=function(){clearTimeout(rtq);rtq=setTimeout(function(){r
 function ordenar(c){if(!c)return;if(rOrd.c===c)rOrd.d=-rOrd.d;else{rOrd.c=c;rOrd.d=-1}rTabla()}
 $('rTh').onclick=function(e){var t=e.target.closest('th[data-c]');if(t)ordenar(t.getAttribute('data-c'))};
 $('rTh').onkeydown=function(e){if(e.key==='Enter'){var t=e.target.closest('th[data-c]');if(t)ordenar(t.getAttribute('data-c'))}};
-function rAbrir(o){if(!o)return;ir('chk');if(window.kAbrir)window.kAbrir(o)}
+function rAbrir(o){if(!o)return;if(window.novPdf)window.novPdf(o)}
 $('rTb').onclick=function(e){if(e.target.closest('a'))return;var t=e.target.closest('tr[data-o]');if(t&&e.target.closest('td.st3'))rAbrir(t.getAttribute('data-o'))};
 $('rTb').onkeydown=function(e){if(e.key==='Enter'&&!e.target.closest('a')){var t=e.target.closest('tr[data-o]');if(t)rAbrir(t.getAttribute('data-o'))}};
 document.addEventListener('drop',function(ev){if(X.tab()!=='res')return;var f=[].filter.call(ev.dataTransfer.files||[],function(x){return /\.xlsx$/i.test(x.name)})[0];if(f){ev.stopImmediatePropagation();rArchivo(f)}},true);
 
-window.rPintar=function(){rPintar();setTimeout(rAlto,30)};window.rIniciar=rIniciar;window.rFilas=function(){return RS.A||[]};window.rPdfs=function(){return PDFS};window.rEstDe=estDe;window.rTecDe=function(o){return RS.TEC&&RS.TEC[o]||''};window.rTotTec=function(){return RS.TOT||{}};window.rRefrescar=function(){if(RS.A.length&&!$('tRes').hidden){cfPintar();rTabla()}};window.rTiene=function(){return RS.A.length>0};
+window.rPintar=function(){rPintar();setTimeout(rAlto,30)};window.rIniciar=rIniciar;window.rFilas=function(){return RS.A||[]};window.rPdfs=function(){return PDFS};window.rPdfId=function(o){return PIDS[o]};window.rEstDe=estDe;window.rTecDe=function(o){return RS.TEC&&RS.TEC[o]||''};window.rTotTec=function(){return RS.TOT||{}};window.rRefrescar=function(){if(RS.A.length&&!$('tRes').hidden){cfPintar();rTabla()}};window.rTiene=function(){return RS.A.length>0};
 if(X.listo)rIniciar();
 setTimeout(function(){if(!X.listo&&!RS.A.length)$('rInfo').textContent='Google Drive no está conectado en esta vista: abre el Excel de resultado desde el computador.'},10000);
 })();
