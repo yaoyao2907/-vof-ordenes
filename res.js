@@ -221,7 +221,8 @@ async function rPdfs(){
 async function rDrive(manual){
  if(!X.mcp()||rBusy)return;rBusy=true;$('rAct').disabled=true;
  try{
-  var xl=(await drLista(DR.res)).filter(function(f){return /^resultado.*\.xlsx$/i.test(f.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))});
+  var todos=await drLista(DR.res),acu=todos.filter(function(f){return /^acumulado_resultados\.xlsx$/i.test(f.title||'')});
+  var xl=acu.length?acu:todos.filter(function(f){return /^resultado.*\.xlsx$/i.test(f.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))});
   if(!xl.length)throw new Error('vacio');
   var f=xl[0];
   if(manual||f.id!==RS.id||String(f.modifiedTime)!==RS.mod||!RS.A.length){
