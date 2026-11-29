@@ -95,7 +95,7 @@ function guardar(o){o=o||CUR.o;var k=kk(o);k.ana=ana()||k.ana;k.t=Date.now();gua
 function db(){return X.db&&X.db()}
 var tG={};
 function subir(o){var d=db();if(!d)return;clearTimeout(tG[o]);tG[o]=setTimeout(function(){var k=K[o];if(!k)return;
- d.doc('vchk/'+o).set(JSON.parse(JSON.stringify(k))).then(function(){$('kInfo').dataset.err=''},function(){toast('No se pudo guardar en la nube; quedó en este navegador y se reintenta.',true);setTimeout(function(){subir(o)},15000)})},900)}
+ d.doc('vchk/'+o).set(JSON.parse(JSON.stringify(k))).then(function(){$('kInfo').dataset.err=''},function(e){toast('No se pudo guardar en la nube ('+((e&&e.message)||'sin detalle')+'); quedó en este navegador y se reintenta.',true);setTimeout(function(){subir(o)},15000)})},900)}
 async function bajarTodo(){var d=db();if(!d)return;
  try{var r=await Promise.race([d.collection('vchk').get(),new Promise(function(ok){setTimeout(function(){ok(null)},20000)})]);if(!r)return;
   r.docs.forEach(function(x){var v=x.data()||{};if(v.resp&&!v.fotos)return;               /* formato viejo de pasos: se ignora */
