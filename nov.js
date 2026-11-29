@@ -21,16 +21,21 @@ function novs(r){var n=[];
  return n}
 function lista(v){return v.split(/\s*[|;\n]\s*|,\s+(?=[A-Z0-9])/).filter(Boolean)}
 function cobros(r){var mo=rv(r,'Mano de obra cobrada mal'),ma=rv(r,'Materiales cobrados mal'),h='';if(!vacio(mo))h+='<div class="nvc"><b>Mano de obra</b>'+lista(mo).map(function(x){return'<span>'+esc(x)+'</span>'}).join('')+'</div>';if(!vacio(ma))h+='<div class="nvc"><b>Materiales</b>'+lista(ma).map(function(x){return'<span>'+esc(x)+'</span>'}).join('')+'</div>';return h||'<span class="mu">—</span>'}
-var BLOBS={};
-async function abrirPdf(o,b){var w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Cargando el acta '+o+'…</p>');
- try{var u=BLOBS[o];if(!u){var id=window.rPdfId&&window.rPdfId(o);if(!id)throw new Error('sin id');b.disabled=true;b.textContent='Cargando…';var by=await X.drBytes(id,[37,80,68,70]);u=BLOBS[o]=URL.createObjectURL(new Blob([by],{type:'application/pdf'}))}
-  if(w)w.location.href=u;else window.open(u,'_blank')}
- catch(e){if(w)w.close();X.toast('No se pudo abrir el PDF de la orden '+o,true)}
+var PUB={};try{PUB=JSON.parse(localStorage.getItem('vof_pdf_pub')||'{}')}catch(e){}
+function precargar(){}
+async function abrirPdf(o,b){var id=window.rPdfId&&window.rPdfId(o);if(!id){X.toast('No encontré el acta de la orden '+o,true);return}
+ var url='https://drive.google.com/file/d/'+id+'/preview';
+ if(PUB[id]){window.open(url,'_blank');return}
+ var w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Abriendo el acta '+o+'…</p>');
+ b.disabled=true;b.textContent='…';
+ try{await window.vofPuente('pdf_publico',{id:id});PUB[id]=1;try{localStorage.setItem('vof_pdf_pub',JSON.stringify(PUB))}catch(e){}if(w)w.location.href=url;else window.open(url,'_blank')}
+ catch(e){if(w)w.close();X.toast('No se pudo abrir el PDF de la orden '+o+': '+(e.message||''),true)}
  finally{b.disabled=false;b.textContent='PDF'}}
 window.novPdf=function(o){abrirPdf(o,document.createElement('button'))};
 function hoyKey(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
 function pintar(){var A=window.rFilas?window.rFilas():[],P=window.rPdfs?window.rPdfs():{},E=window.rEstDe||function(){return''};
  var f=null,p=$('nvP').value,t=$('nvT').value,q=$('nvQ').value.trim().toUpperCase();
+ if(AUTO&&A.length){var mx='';A.forEach(function(r){if(r._fk>mx)mx=r._fk});RG.a=mx;RG.b='';AUTO=false;etiqueta()}
  var vis={},base=[];A.forEach(function(r){var o=rv(r,'Orden');if(!o||vis[o]||!P[o])return;var e=E(r);if(e==='AUDITADA')return;if(RG.a&&(r._fk<RG.a||r._fk>(RG.b||RG.a)))return;var n=novs(r);if(!n.length)return;vis[o]=1;base.push({r:r,o:o,n:n,e:e})});
  var c={sol:0,irr:0,cob:0,otr:0};base.forEach(function(x){var s={};x.n.forEach(function(k){s[k[0]]=1});for(var k in s)c[k]++});
  $('nvK').innerHTML='<div>Con novedad<b>'+base.length+'</b></div><div>Se solicita (video/PARE…)<b style="color:#2878c0">'+c.sol+'</b></div><div>Irregularidad mal<b style="color:#b7791f">'+c.irr+'</b></div><div>Cobro mal / sin cobro<b style="color:#c0392b">'+c.cob+'</b></div><div>Otras<b>'+c.otr+'</b></div>';
@@ -38,6 +43,7 @@ function pintar(){var A=window.rFilas?window.rFilas():[],P=window.rPdfs?window.r
  fl.sort(function(a,b){return rv(a.r,'Hora')<rv(b.r,'Hora')?-1:1});
  $('nvInfo').textContent=A.length?'Solo órdenes con PDF y sin auditar · '+fl.length+' en pantalla':'Cargando el resultado…';
  $('nvB').innerHTML=fl.map(function(x){var r=x.r,lib=/^LIBERADA/.test(x.e)||(window.kFueLib&&window.kFueLib(x.o));return'<tr'+(lib?' class="lib"':'')+'><td><input type="checkbox" class="nvx" data-v="'+esc(x.o)+'" title="Marcar como verificada"></td><td class="nw">'+esc(rv(r,'Hora'))+'</td><td class="nw"><b>'+esc(x.o)+'</b></td><td class="nw">'+esc(rv(r,'NIC'))+'</td><td class="nvtec">'+esc(rv(r,'Técnico'))+'</td><td class="nw">'+esc(rv(r,'Proceso'))+'</td><td class="nw">'+esc(rv(r,'Tipo Orden'))+'</td><td>'+x.n.map(function(k){return'<span class="nv '+k[0]+'">'+esc(k[1])+'</span>'}).join('')+'</td><td>'+cobros(r)+'</td><td class="nvpd"><button class="nvpdf" type="button" data-o="'+esc(x.o)+'" title="Abrir el acta de la orden '+esc(x.o)+'">PDF</button></td></tr>'}).join('')||'<tr><td colspan="10" class="mu">No hay novedades pendientes con estos filtros.</td></tr>'}
+ setTimeout(function(){precargar(fl.map(function(x){return x.o}))},500);
 $('nvB').addEventListener('change',function(e){var c=e.target.closest('input.nvx');if(!c||!c.checked)return;var o=c.getAttribute('data-v');if(window.kVerificar&&window.kVerificar(o)){X.toast('Orden '+o+' verificada');setTimeout(pintar,300)}else c.checked=false});
 $('nvB').addEventListener('click',function(e){var b=e.target.closest('button[data-o]');if(!b)return;abrirPdf(b.getAttribute('data-o'),b)});
 ['nvP','nvT'].forEach(function(i){$(i).onchange=pintar});$('nvQ').oninput=pintar;
@@ -58,9 +64,9 @@ $('nvCal').onclick=function(e){e.stopPropagation();var b=e.target.closest('butto
  if(b.dataset.n){MES.setMonth(MES.getMonth()+(+b.dataset.n));cal();return}
  if(b.dataset.k){var k=b.dataset.k;if(!TMP.a||TMP.b){TMP={a:k,b:''}}else if(k===TMP.a){TMP.b=''}else{TMP.b=k;if(TMP.b<TMP.a){var t=TMP.a;TMP.a=TMP.b;TMP.b=t}}cal();return}
  var x=b.dataset.x;if(x==='limpiar'){TMP={a:'',b:''};cal();return}if(x==='hoy'){var h=hoyKey();TMP={a:h,b:''};MES=new Date();MES.setDate(1);cal();return}
- if(x==='ok'){RG={a:TMP.a,b:TMP.b};etiqueta();$('nvCal').hidden=true;pintar()}};
+ if(x==='ok'){AUTO=false;RG={a:TMP.a,b:TMP.b};etiqueta();$('nvCal').hidden=true;pintar()}};
 document.addEventListener('click',function(){$('nvCal').hidden=true});
-RG.a=hoyKey();etiqueta();
+var AUTO=true;etiqueta();
 window.novContar=function(){var A=window.rFilas?window.rFilas():[],P=window.rPdfs?window.rPdfs():{},E=window.rEstDe||function(){return''},v={},n=0;A.forEach(function(r){var o=rv(r,'Orden');if(!o||v[o]||!P[o]||E(r)==='AUDITADA'||!novs(r).length)return;v[o]=1;n++});return n};
 window.novMostrar=function(){if(window.kSync)Promise.resolve(window.kSync()).then(pintar,function(){});if(window.rFilas&&!window.rFilas().length&&window.rIniciar)window.rIniciar();pintar();setTimeout(pintar,4000)};
 setInterval(function(){if(sec.hidden||document.hidden)return;if(window.kSync)Promise.resolve(window.kSync()).then(pintar,pintar);else pintar()},20000);

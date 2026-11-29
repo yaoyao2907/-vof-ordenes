@@ -19,6 +19,7 @@ async function puente(accion,datos){
  if(!j.ok){var e=new Error(j.error||'Error del puente');e.code=j.codigo==='clave'?'not_granted':'tool_error';e.codigo=j.codigo;throw e}
  return j}
 
+window.vofPuente=puente;
 /* ---- conexión: se prueba la clave una vez al cargar ---- */
 var LISTO=(async function(){
  if(!URL_P||!CLAVE)return;
