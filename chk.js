@@ -80,7 +80,8 @@ function reNic(x){armarLib();var L=LIBNIC[x.nic];if(!x.nic||!L)return'';for(var 
 function reOS(o){var k=K[o],x=ORDM[o];return!!(k&&k.lib&&x&&!x.lib&&x.fecha&&k.lib.fecha&&x.fecha!==k.lib.fecha)}
 /* PENDIENTE → EN REVISIÓN → AUDITADA. Si se libera: LIBERADA (vuelve a la lista) hasta que se audite otra vez; el fondo azul se queda siempre. */
 function fueLib(o){var k=K[o]||{},x=ORDM[o];return!!(k.lib||(k.libs&&k.libs.length)||(x&&(x.lib||reNic(x))))}
-window.kFueLib=fueLib;
+window.kFueLib=fueLib;window.kSync=function(){return bajarTodo()};
+window.kVerificar=function(o){var k=kk(o);k.fin={res:'VERIFICADA',por:ana()||'Equipo',t:Date.now(),rapida:1};guardar(o);return true};
 function est(o){var k=K[o],x=ORDM[o];if(!k){if(x&&(x.lib||reNic(x)))return'LIBERADA';return'PENDIENTE'}
  var lt=k.lib?k.lib.t:0;if(k.fin&&k.fin.t>lt)return'AUDITADA';
  if(k.lib)return'LIBERADA';
