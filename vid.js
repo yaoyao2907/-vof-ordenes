@@ -18,7 +18,7 @@ var sec=document.createElement('section');sec.id='tVid';sec.hidden=true;
 var ref=$('tCri')||$('tHis');ref.parentNode.insertBefore(sec,ref);
 sec.innerHTML=
  '<div class="vhd"><span class="dot" id="vDot"></span><b>Videos de anomalías</b><span class="mu" id="vInfo">Buscando el consolidado en VOF CAMP/VIDEOS…</span><span style="flex:1"></span>'+
- '<button class="b s" id="vAct" type="button">Actualizar</button><button class="b s" id="vAbr" type="button">Abrir Excel del computador</button><input type="file" id="vFi" accept=".xlsx" hidden></div>'+
+ '<button class="b s" id="vAct" type="button">Actualizar</button><button class="b s" id="vXls" type="button">⬇ Exportar Excel</button><button class="b s" id="vAbr" type="button">Abrir Excel del computador</button><input type="file" id="vFi" accept=".xlsx" hidden></div>'+
  '<div class="vf"><div class="vseg" id="vPer" role="group" aria-label="Periodo"><button type="button" data-p="gen" class="on">General</button><button type="button" data-p="hoy">Hoy</button><button type="button" data-p="ayer">Ayer</button><button type="button" data-p="dia">Día</button><button type="button" data-p="mes">Mes</button></div>'+
   '<input type="date" id="vDia" aria-label="Día" hidden><select id="vMes" aria-label="Mes" hidden></select>'+'<span class="fdr"><label>Desde <input type="date" id="vDes"></label><label>Hasta <input type="date" id="vHas"></label></span>'+
   '<div class="vseg" id="vEst" role="group" aria-label="Estado"><button type="button" data-e="" class="on">Todas</button><button type="button" data-e="NO">Sin video</button><button type="button" data-e="SÍ">Con video</button><button type="button" data-e="SIN REVISAR">Sin revisar</button></div>'+
@@ -82,6 +82,7 @@ function pintar(){
  barras($('vDiaG'),md,mxd,function(ks){return ks.sort().reverse()});
  var T=B.filter(function(r){var n=(NV[rv(r,'Orden')]||{}).v||'';return(!F.e||r._e===F.e)&&(!F.nov||(F.nov==='-'?!n:n===F.nov))});
  var c=O.c,d=O.d;T.sort(function(a,b){var x,y;if(c==='Fecha'){x=a._k+rv(a,'Hora');y=b._k+rv(b,'Hora')}else if(c==='Archivos en el panel'){x=+rv(a,c)||0;y=+rv(b,c)||0}else if(c==='LO SUBIÓ AL APLICATIVO'){x=a._e;y=b._e}else if(c==='_nov'){x=(NV[rv(a,'Orden')]||{}).v||'~';y=(NV[rv(b,'Orden')]||{}).v||'~'}else{x=rv(a,c).toLowerCase();y=rv(b,c).toLowerCase()}return x<y?-d:x>y?d:0});
+ window._vT=T;
  $('vTh').innerHTML=COLS.map(function(k){return'<th data-c="'+esc(k[0])+'" class="'+(k[0]===c?'on':'')+'" title="'+esc(k[0])+'">'+esc(k[1])+(k[0]===c?(d<0?' ▼':' ▲'):'')+'</th>'}).join('');
  $('vTb').innerHTML=T.slice(0,lim).map(function(r){return'<tr class="'+(r._e==='NO'?'no':'')+'">'+COLS.map(function(k){var v=rv(r,k[0]);
   if(k[0]==='LO SUBIÓ AL APLICATIVO')return'<td>'+pl(r._e)+'</td>';
@@ -144,4 +145,8 @@ $('vAbr').onclick=function(){$('vFi').click()};
 $('vFi').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;
  try{poner(leer(new Uint8Array(await f.arrayBuffer())),f.name,new Date(f.lastModified));$('vInfo').textContent='Cargado desde el computador ('+f.name+').'}catch(e){toast('No pude leer ese Excel.',true)}};
 window.vMostrar=function(){iniciar();pintar();setTimeout(alto,30)};
+document.addEventListener('click',function(e){if(!e.target||e.target.id!=='vXls')return;var T=window._vT||[];if(!T.length){VOFX.toast&&VOFX.toast('No hay filas para exportar');return}
+ var h=COLS.map(function(k){return k[0]==='_nov'?'Novedad':k[0]==='LO SUBIÓ AL APLICATIVO'?'Subió video':k[1]});
+ var d=T.map(function(r){return COLS.map(function(k){if(k[0]==='_nov')return(NV[rv(r,'Orden')]||{}).v||'';if(k[0]==='LO SUBIÓ AL APLICATIVO')return r._e||'';return rv(r,k[0])})});
+ var ws=XLSX.utils.aoa_to_sheet([h].concat(d));ws['!cols']=h.map(function(){return{wch:18}});var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Videos');XLSX.writeFile(wb,'videos_'+new Date().toISOString().slice(0,10)+'.xlsx')});
 })();
