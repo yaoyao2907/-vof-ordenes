@@ -3,6 +3,7 @@
    ¿el número del medidor instalado y el de la bolsa de custodia se ven en las fotos? */
 (function(){
 var X=window.VOFX;if(!X)return;var $=X.$,esc=X.esc,toast=X.toast,drMsg=X.drMsg,drBytes=X.drBytes,DR=X.DR;
+var DR_FOT='18b0gbG_MGH0YKDzOBpgmHR210RjlmZDV'; /* G:\Mi unidad\VOF CAMP\VALIDACION DE FOTOS */
 var sec=document.createElement('section');sec.id='tFot';sec.hidden=true;var ref=$('tCri');ref.parentNode.insertBefore(sec,ref);
 sec.innerHTML='<div class="nvh"><b>Fotos: medidor y bolsa</b><span class="mu" id="fInfo">Buscando el resultado del robot de fotos…</span><span style="flex:1"></span>'+
  '<label>Ver <select id="fF"><option value="REVISAR">Para revisar</option><option value="OK">OK</option><option value="">Todas</option></select></label>'+
@@ -23,8 +24,8 @@ function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resulta
   T.slice(0,800).map(function(r){return'<tr>'+COLS.map(function(c){var v=rv(r,c);return'<td>'+(/en foto|Resultado/.test(c)?cel(v):c==='Orden'?'<b>'+esc(v)+'</b>':esc(v))+'</td>'}).join('')+
   '<td><button class="b s fpdf" type="button" data-o="'+esc(rv(r,'Orden'))+'">PDF</button></td></tr>'}).join('')+'</tbody>'}
 async function cargar(manual){if(busy||!X.mcp())return;busy=true;
- try{var l=await X.drLista(DR.res),f=l.filter(function(x){return /^fotos_verificacion\.xlsx$/i.test(x.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))})[0];
-  if(!f){$('fInfo').textContent='Todavía no está fotos_verificacion.xlsx en VOF CAMP/RESULTADO (el robot de fotos lo crea en su primera vuelta).';busy=false;return}
+ try{var l=await X.drLista(DR_FOT),f=l.filter(function(x){return /^fotos_verificacion\.xlsx$/i.test(x.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))})[0];
+  if(!f){$('fInfo').textContent='Todavía no está fotos_verificacion.xlsx en VOF CAMP/VALIDACION DE FOTOS (el robot de fotos lo crea en su primera vuelta).';busy=false;return}
   if(manual||f.id!==meta.id||String(f.modifiedTime)!==meta.mod){
    var wb=XLSX.read(await drBytes(f.id,[80,75]),{type:'array'});
    A=XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false});
