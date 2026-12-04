@@ -368,6 +368,7 @@ function dentroDeVof(f) {             // solo archivos que estén dentro de VOF 
 }
 function robot(q) {
   try {
+    if (q.accion === 'robot_ia') return ia(q.texto, q.imagenes || []);   // robot de fotos: lee seriales con la IA
     if (q.accion === 'robot_lista') {
       var c = robotCarpeta(q.ruta, false), it = c.getFiles(), l = [];
       while (it.hasNext()) { var f = it.next(); l.push({ nombre: f.getName(), id: f.getId(), t: f.getLastUpdated().getTime(), size: f.getSize() }); }
