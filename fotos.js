@@ -15,7 +15,7 @@ var st=document.createElement('style');st.textContent='#fT th{position:sticky;to
 var COLS=['Orden','Fecha acta','Técnico','Medidor acta','Medidor en foto','Bolsa acta','Bolsa en foto','Resultado','Revisado'];
 var A=[],RES={},meta={id:'',mod:''},busy=false,arr=false;
 function rv(r,k){var v=r[k];return v==null?'':String(v).trim()}
-function cel(v){return v==='SÍ'||v==='OK'?'<span class="fok">'+esc(v)+'</span>':v==='NO SE VE'||v==='REVISAR'?'<span class="fno">'+esc(v)+'</span>':'<span class="fna">'+esc(v)+'</span>'}
+function cel(v){return v==='SÍ'||v==='SÍ (IA)'||v==='OK'?'<span class="fok">'+esc(v)+'</span>':v==='NO SE VE'||v==='REVISAR'?'<span class="fno">'+esc(v)+'</span>':'<span class="fna">'+esc(v)+'</span>'}
 function filtradas(){var f=$('fF').value,q=$('fQ').value.trim().toUpperCase();
  return A.filter(function(r){return(!f||rv(r,'Resultado')===f)&&(!q||(rv(r,'Orden')+' '+rv(r,'Técnico')).toUpperCase().indexOf(q)>=0)})}
 function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resultado')==='OK'}).length,mal=A.length-ok;
