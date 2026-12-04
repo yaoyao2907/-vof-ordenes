@@ -141,6 +141,11 @@ function robotAuto() {
   var h = Number(Utilities.formatDate(new Date(), 'America/Bogota', 'H')),
       m = Number(Utilities.formatDate(new Date(), 'America/Bogota', 'm'));
   if (h < 6 || h > 22 || (h === 22 && m > 40)) return;          // fuera de horario
+  // Robot 2 (fotos): corre aparte, no choca con SIPREM
+  try {
+    var f = (gh('get', '/actions/workflows/fotos.yml/runs?per_page=1').workflow_runs || [])[0];
+    if (!f || f.status === 'completed') gh('post', '/actions/workflows/fotos.yml/dispatches', { ref: 'main' });
+  } catch (e) {}
   if (actEstado().corriendo) return;                            // ya hay una corriendo
   gh('post', '/actions/workflows/' + GH_FLUJO + '/dispatches',
      { ref: 'main', inputs: { corregir_cobros: 'si', modo: 'ligera' } });

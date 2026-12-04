@@ -1,0 +1,42 @@
+/* VOF Órdenes – pestaña FOTOS: resultado del robot 2 (Tesseract + códigos de barras).
+   Lee VOF CAMP/RESULTADO/fotos_verificacion.xlsx: en las órdenes con instalación de medidor,
+   ¿el número del medidor instalado y el de la bolsa de custodia se ven en las fotos? */
+(function(){
+var X=window.VOFX;if(!X)return;var $=X.$,esc=X.esc,toast=X.toast,drMsg=X.drMsg,drBytes=X.drBytes,DR=X.DR;
+var sec=document.createElement('section');sec.id='tFot';sec.hidden=true;var ref=$('tCri');ref.parentNode.insertBefore(sec,ref);
+sec.innerHTML='<div class="nvh"><b>Fotos: medidor y bolsa</b><span class="mu" id="fInfo">Buscando el resultado del robot de fotos…</span><span style="flex:1"></span>'+
+ '<label>Ver <select id="fF"><option value="REVISAR">Para revisar</option><option value="OK">OK</option><option value="">Todas</option></select></label>'+
+ '<input type="search" id="fQ" placeholder="Buscar orden o técnico" style="min-width:200px">'+
+ '<button class="b s" type="button" id="fAct">⟳ Actualizar</button><button class="b s" type="button" id="fX">⬇ Exportar Excel</button></div>'+
+ '<div class="nvk" id="fK"></div>'+
+ '<div class="card"><div class="gw" style="max-height:70vh"><table class="nvt" id="fT"></table></div></div>';
+var st=document.createElement('style');st.textContent='#fT th{position:sticky;top:0;background:var(--bg,#14171a);z-index:1}.fok{color:#1e9e55;font-weight:700}.fno{color:#d9363e;font-weight:700}.fna{color:var(--mu)}';document.head.appendChild(st);
+var COLS=['Orden','Fecha acta','Técnico','Medidor acta','Medidor en foto','Bolsa acta','Bolsa en foto','Resultado','Revisado'];
+var A=[],RES={},meta={id:'',mod:''},busy=false,arr=false;
+function rv(r,k){var v=r[k];return v==null?'':String(v).trim()}
+function cel(v){return v==='SÍ'||v==='OK'?'<span class="fok">'+esc(v)+'</span>':v==='NO SE VE'||v==='REVISAR'?'<span class="fno">'+esc(v)+'</span>':'<span class="fna">'+esc(v)+'</span>'}
+function filtradas(){var f=$('fF').value,q=$('fQ').value.trim().toUpperCase();
+ return A.filter(function(r){return(!f||rv(r,'Resultado')===f)&&(!q||(rv(r,'Orden')+' '+rv(r,'Técnico')).toUpperCase().indexOf(q)>=0)})}
+function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resultado')==='OK'}).length,mal=A.length-ok;
+ $('fK').innerHTML='<div><span>Revisadas</span><b>'+A.length+'</b></div><div><span>OK</span><b style="color:#1e9e55">'+ok+'</b></div><div><span>Para revisar</span><b style="color:#d9363e">'+mal+'</b></div>'+(RES['Actas sin instalación de medidor (no aplica)']?'<div><span>Sin instalación (no aplica)</span><b>'+esc(RES['Actas sin instalación de medidor (no aplica)'])+'</b></div>':'');
+ $('fT').innerHTML='<thead><tr>'+COLS.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'<th>PDF</th></tr></thead><tbody>'+
+  T.slice(0,800).map(function(r){return'<tr>'+COLS.map(function(c){var v=rv(r,c);return'<td>'+(/en foto|Resultado/.test(c)?cel(v):c==='Orden'?'<b>'+esc(v)+'</b>':esc(v))+'</td>'}).join('')+
+  '<td><button class="b s fpdf" type="button" data-o="'+esc(rv(r,'Orden'))+'">PDF</button></td></tr>'}).join('')+'</tbody>'}
+async function cargar(manual){if(busy||!X.mcp())return;busy=true;
+ try{var l=await X.drLista(DR.res),f=l.filter(function(x){return /^fotos_verificacion\.xlsx$/i.test(x.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))})[0];
+  if(!f){$('fInfo').textContent='Todavía no está fotos_verificacion.xlsx en VOF CAMP/RESULTADO (el robot de fotos lo crea en su primera vuelta).';busy=false;return}
+  if(manual||f.id!==meta.id||String(f.modifiedTime)!==meta.mod){
+   var wb=XLSX.read(await drBytes(f.id,[80,75]),{type:'array'});
+   A=XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false});
+   RES={};(XLSX.utils.sheet_to_json(wb.Sheets['Resumen']||{},{defval:'',raw:false})||[]).forEach(function(r){RES[r.Dato]=r.Valor});
+   meta={id:f.id,mod:String(f.modifiedTime)};pintar();if(manual)toast('Fotos al día')}
+  $('fInfo').textContent='Última vuelta del robot: '+new Date(meta.mod).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})+' · se revisa cada 30 min';
+ }catch(e){$('fInfo').textContent='Drive: '+drMsg(e);if(manual)toast('Drive: '+drMsg(e),true)}
+ busy=false}
+window.fotMostrar=function(){if(!arr){arr=true;cargar(false);setInterval(function(){if(!sec.hidden&&!document.hidden)cargar(false)},120000)}else pintar()};
+$('fF').onchange=$('fQ').oninput=pintar;$('fAct').onclick=function(){cargar(true)};
+sec.addEventListener('click',function(e){var b=e.target.closest('.fpdf');if(b&&window.novPdf)window.novPdf(b.getAttribute('data-o'))});
+$('fX').onclick=function(){var T=filtradas();if(!T.length){toast('No hay filas para exportar');return}
+ var ws=XLSX.utils.aoa_to_sheet([COLS].concat(T.map(function(r){return COLS.map(function(c){return rv(r,c)})})));ws['!cols']=COLS.map(function(){return{wch:18}});
+ var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Fotos');XLSX.writeFile(wb,'fotos_'+new Date().toISOString().slice(0,10)+'.xlsx')};
+})();
