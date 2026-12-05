@@ -13,7 +13,7 @@ html.glass .card,html.glass .gw,html.glass .nvk>div,html.glass .k,html.glass .nv
 html.glass #estPan{border-radius:22px 0 0 22px!important}
 html.glass main{padding-top:14px!important}
 html.glass #vofTop{position:sticky;top:10px;margin:0 56px 16px 0;z-index:90;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px 16px;
- background:color-mix(in srgb,var(--card) 62%,transparent);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+ background:color-mix(in srgb,var(--card) 90%,var(--bg));backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
  border:1px solid color-mix(in srgb,var(--card) 70%,rgba(255,255,255,.6));border-radius:22px;box-shadow:0 10px 36px rgba(20,25,60,.16),inset 0 1px 0 rgba(255,255,255,.4)}
 html.glass header{display:none!important}
 html.glass #tabs{border:0!important;margin:0!important;padding:4px;gap:2px!important;background:color-mix(in srgb,var(--card) 40%,transparent);border-radius:999px;box-shadow:inset 0 0 0 1px var(--ln);flex:0 1 auto;overflow-x:auto;min-width:0}
@@ -26,7 +26,7 @@ html.glass .vofLogo small{display:block;font-size:10.5px;color:var(--mu);font-we
 html.glass input,html.glass select,html.glass button.b,html.glass .b{border-radius:12px!important;background:color-mix(in srgb,var(--card) 75%,transparent)!important;border:1px solid var(--ln)!important;color:var(--tx)!important}
 html.glass button.b:hover,html.glass .b:hover{border-color:var(--ac)!important}
 html.glass button,html.glass .b{text-transform:none!important;letter-spacing:0!important}
-html.glass table th{background:transparent!important;color:var(--mu)!important;font-size:11px!important;letter-spacing:.06em;text-transform:uppercase}
+html.glass table th{background:color-mix(in srgb,var(--card) 92%,var(--bg))!important;color:var(--mu)!important;font-size:11px!important;letter-spacing:.06em;text-transform:uppercase}
 html.glass table td{border-color:var(--ln)!important}
 html.glass table tr:hover td{background:color-mix(in srgb,var(--card) 60%,transparent)!important}
 #vofRango{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12.5px;color:var(--mu);white-space:nowrap}
@@ -35,3 +35,7 @@ html.glass table tr:hover td{background:color-mix(in srgb,var(--card) 60%,transp
 #vofRango .rq button{padding:5px 10px;border-radius:999px!important;font-size:12px;cursor:pointer;font-weight:500!important}
 #vofRango .rq button.on{background:var(--ac)!important;color:var(--onac)!important;border-color:var(--ac)!important}
 @media(max-width:1400px){html.glass #vofTop{flex-wrap:wrap}#vofRango{margin-left:0}}
+
+/* encabezados de tabla pegados arriba: sólidos para que no se vean las filas por debajo */
+html.glass .gw th{position:sticky;top:0;z-index:2}
+html.glass .gw thead th,html.glass .gw tr:first-child th{box-shadow:0 1px 0 var(--ln)}
