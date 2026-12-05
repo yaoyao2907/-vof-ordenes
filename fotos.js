@@ -24,14 +24,20 @@ function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resulta
   T.slice(0,800).map(function(r){return'<tr>'+COLS.map(function(c){var v=rv(r,c);return'<td>'+(/en foto|Resultado/.test(c)?cel(v):c==='Orden'?'<b>'+esc(v)+'</b>':esc(v))+'</td>'}).join('')+
   '<td><button class="b s fpdf" type="button" data-o="'+esc(rv(r,'Orden'))+'">PDF</button></td></tr>'}).join('')+'</tbody>'}
 async function cargar(manual){if(busy||!X.mcp())return;busy=true;
- try{var l=await X.drLista(DR_FOT),f=l.filter(function(x){return /^fotos_verificacion\.xlsx$/i.test(x.title||'')}).sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime))})[0];
-  if(!f){$('fInfo').textContent='Todavía no está fotos_verificacion.xlsx en VOF CAMP/VALIDACION DE FOTOS (el robot de fotos lo crea en su primera vuelta).';busy=false;return}
-  if(manual||f.id!==meta.id||String(f.modifiedTime)!==meta.mod){
-   var wb=XLSX.read(await drBytes(f.id,[80,75]),{type:'array'});
-   A=XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false});
-   RES={};(XLSX.utils.sheet_to_json(wb.Sheets['Resumen']||{},{defval:'',raw:false})||[]).forEach(function(r){RES[r.Dato]=r.Valor});
-   meta={id:f.id,mod:String(f.modifiedTime)};pintar();if(manual)toast('Fotos al día')}
-  $('fInfo').textContent='Última vuelta del robot: '+new Date(meta.mod).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})+' · se revisa cada 30 min';
+ try{var l=await X.drLista(DR_FOT),fs=l.filter(function(x){return /^fotos_verificacion(_parte\d+)?\.xlsx$/i.test(x.title||'')});
+  if(!fs.length){$('fInfo').textContent='Todavía no hay resultados en VOF CAMP/VALIDACION DE FOTOS (los robots de fotos los crean en su primera vuelta).';busy=false;return}
+  var firma=fs.map(function(f){return f.id+String(f.modifiedTime)}).sort().join('|');
+  if(manual||firma!==meta.id){
+   var M={},NA=0;                                  // se juntan los archivos de los 4 robots (gana la revisión más nueva)
+   for(var i=0;i<fs.length;i++){var wb=XLSX.read(await drBytes(fs[i].id,[80,75]),{type:'array'});
+    XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false}).forEach(function(r){var o=rv(r,'Orden'),v=M[o];
+     function k(x){var m=/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/.exec(rv(x,'Revisado'));return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0')+m[4].padStart(2,'0')+m[5]:''}
+     if(!v||k(r)>=k(v))M[o]=r});
+    if(wb.Sheets['No aplica'])NA+=XLSX.utils.sheet_to_json(wb.Sheets['No aplica'],{defval:''}).length}
+   A=Object.keys(M).map(function(o){return M[o]}).sort(function(a,b){return rv(b,'Orden').localeCompare(rv(a,'Orden'))});
+   RES={'Actas sin instalación de medidor (no aplica)':NA};
+   meta={id:firma,mod:fs.map(function(f){return String(f.modifiedTime)}).sort().pop()};pintar();if(manual)toast('Fotos al día')}
+  $('fInfo').textContent='Última vuelta del robot: '+new Date(meta.mod).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})+' · '+fs.length+' archivo(s) de robots · se revisa cada 30 min';
  }catch(e){$('fInfo').textContent='Drive: '+drMsg(e);if(manual)toast('Drive: '+drMsg(e),true)}
  busy=false}
 window.fotMostrar=function(){if(!arr){arr=true;cargar(false);setInterval(function(){if(!sec.hidden&&!document.hidden)cargar(false)},120000)}else pintar()};
