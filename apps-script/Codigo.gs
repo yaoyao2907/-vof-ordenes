@@ -19,7 +19,8 @@ var CARPETAS = {
   '1jU_HN4gxf3tzOAeyxKnxpwQ6xah7T8PF': 'RESULTADO',
   '1Tw3kYQt7lgzFfrJ6d3qnmZXeejOEYRNC': 'ORDENES',
   '19opjY75bx_G5XCfeF72Vyd3dLfKgttIJ': 'CAMBIOS REALIZADOS',
-  '1EuXjhfuWCKHaDk1sWxoQWWlHvi5RqyFQ': 'VIDEOS'
+  '1EuXjhfuWCKHaDk1sWxoQWWlHvi5RqyFQ': 'VIDEOS',
+  '18b0gbG_MGH0YKDzOBpgmHR210RjlmZDV': 'VALIDACION DE FOTOS'
 };
 var ARCHIVO_DATOS = 'vof_pagina_datos.json';
 
