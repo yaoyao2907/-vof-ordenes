@@ -24,7 +24,7 @@ function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resulta
   T.slice(0,800).map(function(r){return'<tr>'+COLS.map(function(c){var v=rv(r,c);return'<td>'+(/en foto|Resultado/.test(c)?cel(v):c==='Orden'?'<b>'+esc(v)+'</b>':esc(v))+'</td>'}).join('')+
   '<td><button class="b s fpdf" type="button" data-o="'+esc(rv(r,'Orden'))+'">PDF</button></td></tr>'}).join('')+'</tbody>'}
 async function cargar(manual){if(busy||!X.mcp())return;busy=true;
- try{var l=await X.drLista(DR_FOT),fs=l.filter(function(x){return /^fotos_verificacion(_parte\d+)?\.xlsx$/i.test(x.title||'')});
+ try{var l=await X.drLista(DR_FOT),fs=l.filter(function(x){return /^fotos_verificacion\.xlsx$/i.test(x.title||'')});
   if(!fs.length){$('fInfo').textContent='Todavía no hay resultados en VOF CAMP/VALIDACION DE FOTOS (los robots de fotos los crean en su primera vuelta).';busy=false;return}
   var firma=fs.map(function(f){return f.id+String(f.modifiedTime)}).sort().join('|');
   if(manual||firma!==meta.id){
