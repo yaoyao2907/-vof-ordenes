@@ -12,7 +12,7 @@ html.glass .card,html.glass .gw,html.glass .nvk>div,html.glass .k,html.glass .nv
  box-shadow:0 8px 32px rgba(20,25,60,.14),inset 0 1px 0 rgba(255,255,255,.35)}
 html.glass #estPan{border-radius:22px 0 0 22px!important}
 html.glass main{padding-top:14px!important}
-html.glass #vofTop{position:relative;margin:0 56px 16px 0;z-index:90;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px 16px;
+html.glass #vofTop{position:sticky;top:8px;margin:0 56px 16px 0;z-index:90;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px 16px;
  background:color-mix(in srgb,var(--card) 90%,var(--bg));backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
  border:1px solid color-mix(in srgb,var(--card) 70%,rgba(255,255,255,.6));border-radius:22px;box-shadow:0 10px 36px rgba(20,25,60,.16),inset 0 1px 0 rgba(255,255,255,.4)}
 html.glass header{display:none!important}
@@ -42,3 +42,8 @@ html.glass .gw thead th,html.glass .gw tr:first-child th{box-shadow:0 1px 0 var(
 /* una sola fecha: la del encabezado. Se esconden los filtros de fecha de cada pestaña (siguen andando por dentro) */
 html.glass .fdr,html.glass .nvfw,html.glass label:has(#rsD),html.glass label:has(#rsH),
 html.glass #tVid :is(div,span):has(> button[data-p="gen"]){display:none!important}
+
+/* la información se mueve por dentro de su recuadro; el encabezado y los filtros quedan quietos arriba */
+html.glass .gw,html.glass #vTw,html.glass .rvw,html.glass #tHis .gw{max-height:calc(100vh - 300px)!important;overflow:auto!important}
+html.glass #vTw th,html.glass .rvw th{position:sticky;top:0;z-index:2}
+html.glass main{min-height:100vh}
