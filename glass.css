@@ -39,3 +39,6 @@ html.glass table tr:hover td{background:color-mix(in srgb,var(--card) 60%,transp
 /* encabezados de tabla pegados arriba: sólidos para que no se vean las filas por debajo */
 html.glass .gw th{position:sticky;top:0;z-index:2}
 html.glass .gw thead th,html.glass .gw tr:first-child th{box-shadow:0 1px 0 var(--ln)}
+/* una sola fecha: la del encabezado. Se esconden los filtros de fecha de cada pestaña (siguen andando por dentro) */
+html.glass .fdr,html.glass .nvfw,html.glass label:has(#rsD),html.glass label:has(#rsH),
+html.glass #tVid :is(div,span):has(> button[data-p="gen"]){display:none!important}
