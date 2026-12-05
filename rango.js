@@ -37,4 +37,12 @@ var sv={};try{sv=JSON.parse(localStorage.getItem('vof_rango')||'{}')}catch(e){}
 function reaplicar(){if($('gDes').value||$('gHas').value)aplicar()}
 if(sv.d||sv.h){$('gDes').value=sv.d||'';$('gHas').value=sv.h||'';setTimeout(reaplicar,1500)}
 tabs.addEventListener('click',function(){setTimeout(reaplicar,400)});
+// Estilos: si escoges un tema de colores se apaga el cristal (y con el botón "Cristal claro" vuelve)
+function glass(on){document.documentElement.classList.toggle('glass',on);try{localStorage.setItem('vof_glass',on?'1':'0')}catch(e){}}
+document.addEventListener('click',function(e){var pan=e.target.closest&&e.target.closest('#estPan');if(!pan)return;
+ if(e.target.closest('#gCristal')){glass(true);return}
+ if(e.target.closest('.ec')||/aleatorio|original|restablecer/i.test(e.target.textContent||'')&&e.target.tagName==='BUTTON')glass(false)},true);
+function botonCristal(){var pan=$('estPan');if(!pan||$('gCristal'))return;var b=document.createElement('button');b.type='button';b.id='gCristal';b.className='b';
+ b.textContent='◐ Cristal claro (liquid glass)';b.style.cssText='margin:10px 14px;padding:10px;font-weight:600';pan.insertBefore(b,pan.children[1]||null)}
+setTimeout(botonCristal,1200);document.addEventListener('click',function(){setTimeout(botonCristal,50)});
 })();
