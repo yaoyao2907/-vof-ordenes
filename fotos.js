@@ -13,7 +13,7 @@ sec.innerHTML='<div class="nvh"><b>Fotos: medidor y bolsa</b><span class="mu" id
  '<div class="card"><div class="gw" style="max-height:70vh"><table class="nvt" id="fT"></table></div></div>';
 var st=document.createElement('style');st.textContent='#fT th{position:sticky;top:0;background:var(--bg,#14171a);z-index:1}.fok{color:#1e9e55;font-weight:700}.fno{color:#d9363e;font-weight:700}.fna{color:var(--mu)}';document.head.appendChild(st);
 var COLS=['Orden','Fecha acta','Técnico','Medidor acta','Medidor en foto','Bolsa acta','Bolsa en foto','Resultado','Revisado'];
-var A=[],RES={},meta={id:'',mod:''},busy=false,arr=false;
+var A=[],RES={},meta={id:'',mod:''},busy=false,arr=false,CF={};try{CF=JSON.parse(localStorage.getItem('vof_fotos_cache')||'{}')}catch(e){CF={}}
 function rv(r,k){var v=r[k];return v==null?'':String(v).trim()}
 function cel(v){return v==='SÍ'||v==='SÍ (IA)'||v==='OK'?'<span class="fok">'+esc(v)+'</span>':v==='NO SE VE'||v==='REVISAR'?'<span class="fno">'+esc(v)+'</span>':'<span class="fna">'+esc(v)+'</span>'}
 function filtradas(){var f=$('fF').value,q=$('fQ').value.trim().toUpperCase();
@@ -28,19 +28,28 @@ async function cargar(manual){if(busy||!X.mcp())return;busy=true;
   if(!fs.length){$('fInfo').textContent='Todavía no hay resultados en VOF CAMP/VALIDACION DE FOTOS (los robots de fotos los crean en su primera vuelta).';busy=false;return}
   var firma=fs.map(function(f){return f.id+String(f.modifiedTime)}).sort().join('|');
   if(manual||firma!==meta.id){
-   var M={},NA=0;                                  // se juntan los archivos de los 4 robots (gana la revisión más nueva)
-   for(var i=0;i<fs.length;i++){var wb=XLSX.read(await drBytes(fs[i].id,[80,75]),{type:'array'});
-    XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false}).forEach(function(r){var o=rv(r,'Orden'),v=M[o];
+   var M={},NA=0,hechos=0,faltan=fs.filter(function(f){return !CF[f.id+'|'+f.modifiedTime]});
+   $('fInfo').textContent='Cargando resultados de los robots… 0 de '+faltan.length;
+   async function uno(f){var wb=XLSX.read(await drBytes(f.id,[80,75]),{type:'array'});            // solo los que cambiaron
+    CF[f.id+'|'+f.modifiedTime]={f:XLSX.utils.sheet_to_json(wb.Sheets['Fotos'],{defval:'',raw:false}),
+     na:wb.Sheets['No aplica']?XLSX.utils.sheet_to_json(wb.Sheets['No aplica'],{defval:''}).length:0};
+    hechos++;$('fInfo').textContent='Cargando resultados de los robots… '+hechos+' de '+faltan.length}
+   var cola=faltan.slice();await Promise.all([0,1,2,3,4].map(async function(){while(cola.length)await uno(cola.shift())}));   // 5 a la vez
+   fs.forEach(function(f){var c=CF[f.id+'|'+f.modifiedTime];if(!c)return;NA+=c.na;
+    c.f.forEach(function(r){var o=rv(r,'Orden'),v=M[o];
      function k(x){var m=/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/.exec(rv(x,'Revisado'));return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0')+m[4].padStart(2,'0')+m[5]:''}
-     if(!v||k(r)>=k(v))M[o]=r});
-    if(wb.Sheets['No aplica'])NA+=XLSX.utils.sheet_to_json(wb.Sheets['No aplica'],{defval:''}).length}
+     if(!v||k(r)>=k(v))M[o]=r})});
+   var vivos={};fs.forEach(function(f){vivos[f.id+'|'+f.modifiedTime]=1});Object.keys(CF).forEach(function(k){if(!vivos[k])delete CF[k]});
+   try{localStorage.setItem('vof_fotos_cache',JSON.stringify(CF))}catch(e){}
    A=Object.keys(M).map(function(o){return M[o]}).sort(function(a,b){return rv(b,'Orden').localeCompare(rv(a,'Orden'))});
    RES={'Actas sin instalación de medidor (no aplica)':NA};
    meta={id:firma,mod:fs.map(function(f){return String(f.modifiedTime)}).sort().pop()};pintar();if(manual)toast('Fotos al día')}
   $('fInfo').textContent='Última vuelta del robot: '+new Date(meta.mod).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'})+' · '+fs.length+' archivo(s) de robots · se revisa cada 30 min';
  }catch(e){$('fInfo').textContent='Drive: '+drMsg(e);if(manual)toast('Drive: '+drMsg(e),true)}
  busy=false}
-window.fotMostrar=function(){if(!arr){arr=true;cargar(false);setInterval(function(){if(!sec.hidden&&!document.hidden)cargar(false)},120000)}else pintar()};
+window.fotMostrar=function(){if(!arr){arr=true;var M={};Object.keys(CF).forEach(function(k){(CF[k].f||[]).forEach(function(r){M[rv(r,'Orden')]=r})});
+ if(Object.keys(M).length){A=Object.keys(M).map(function(o){return M[o]});pintar();$('fInfo').textContent='Mostrando lo último guardado… actualizando'}
+ cargar(false);setInterval(function(){if(!sec.hidden&&!document.hidden)cargar(false)},120000)}else pintar()};
 $('fF').onchange=$('fQ').oninput=pintar;$('fAct').onclick=function(){cargar(true)};
 sec.addEventListener('click',function(e){var b=e.target.closest('.fpdf');if(b&&window.novPdf)window.novPdf(b.getAttribute('data-o'))});
 $('fX').onclick=function(){var T=filtradas();if(!T.length){toast('No hay filas para exportar');return}
