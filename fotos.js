@@ -16,8 +16,10 @@ var COLS=['Orden','Fecha acta','Técnico','Medidor acta','Medidor en foto','Bols
 var A=[],RES={},meta={id:'',mod:''},busy=false,arr=false,CF={};try{CF=JSON.parse(localStorage.getItem('vof_fotos_cache')||'{}')}catch(e){CF={}}
 function rv(r,k){var v=r[k];return v==null?'':String(v).trim()}
 function cel(v){return v==='SÍ'||v==='SÍ (IA)'||v==='OK'?'<span class="fok">'+esc(v)+'</span>':v==='NO SE VE'||v==='REVISAR'?'<span class="fno">'+esc(v)+'</span>':'<span class="fna">'+esc(v)+'</span>'}
-function filtradas(){var f=$('fF').value,q=$('fQ').value.trim().toUpperCase();
- return A.filter(function(r){return(!f||rv(r,'Resultado')===f)&&(!q||(rv(r,'Orden')+' '+rv(r,'Técnico')).toUpperCase().indexOf(q)>=0)})}
+var FR={d:'',h:''};window.fotRango=function(d,h){FR={d:(d||'').replace(/-/g,''),h:(h||d||'').replace(/-/g,'')};pintar()};
+function fk(r){var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(rv(r,'Fecha acta'));return m?m[3]+('0'+m[2]).slice(-2)+('0'+m[1]).slice(-2):''}
+function filtradas(){var k_, f=$('fF').value,q=$('fQ').value.trim().toUpperCase();
+ return A.filter(function(r){k_=fk(r);if(FR.d&&k_&&(k_<FR.d||k_>FR.h))return false;return(!f||rv(r,'Resultado')===f)&&(!q||(rv(r,'Orden')+' '+rv(r,'Técnico')).toUpperCase().indexOf(q)>=0)})}
 function pintar(){var T=filtradas(),ok=A.filter(function(r){return rv(r,'Resultado')==='OK'}).length,mal=A.length-ok;
  $('fK').innerHTML='<div><span>Revisadas</span><b>'+A.length+'</b></div><div><span>OK</span><b style="color:#1e9e55">'+ok+'</b></div><div><span>Para revisar</span><b style="color:#d9363e">'+mal+'</b></div>'+(RES['Actas sin instalación de medidor (no aplica)']?'<div><span>Sin instalación (no aplica)</span><b>'+esc(RES['Actas sin instalación de medidor (no aplica)'])+'</b></div>':'');
  $('fT').innerHTML='<thead><tr>'+COLS.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'<th>PDF</th></tr></thead><tbody>'+
